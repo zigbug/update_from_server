@@ -44,7 +44,7 @@ class UpdateDownloader {
     if (!await updatesDir.exists()) {
       await updatesDir.create(recursive: true);
     }
-    final fileName = _fileNameFromUrl(info.downloadUrl, info.platform);
+    final fileName = _fileNameFromInfo(info);
     final file = File(p.join(updatesDir.path, fileName));
     final sink = file.openWrite();
 
@@ -77,12 +77,23 @@ class UpdateDownloader {
     return file.path;
   }
 
+  String _fileNameFromInfo(UpdateInfo info) {
+    final explicit = info.fileName.trim();
+    if (explicit.isNotEmpty) return _sanitizeFileName(explicit);
+    return _fileNameFromUrl(info.downloadUrl, info.platform);
+  }
+
+  String _sanitizeFileName(String name) {
+    final sanitized = name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+    return sanitized.isEmpty ? 'update.bin' : sanitized;
+  }
+
   String _fileNameFromUrl(String url, String platform) {
     try {
       final segments = Uri.parse(url).pathSegments;
       if (segments.isNotEmpty) {
         final last = segments.last;
-        if (last.isNotEmpty) return last;
+        if (last.isNotEmpty && last != 'latest') return last;
       }
     } catch (_) {}
     return switch (platform) {
