@@ -1,6 +1,6 @@
 name: update_from_server
 description: "Flutter plugin/client for updates.905911.ru-compatible OTA server: check, download, verify SHA-256, and install updates on Android, Windows, and Linux."
-version: 0.1.0
+version: 0.2.1
 homepage: https://github.com/zigbug/updates
 repository: https://github.com/zigbug/updates
 issue_tracker: https://github.com/zigbug/updates/issues

@@ -8,7 +8,7 @@ import 'update_downloader.dart';
 import 'update_info.dart';
 import 'update_installer.dart';
 
-/// Checks for an update and, if available, shows a prompt to the user.
+/// Checks for an update via `/api/v1/check` and, if available, shows a prompt.
 ///
 /// When the user confirms, the update is downloaded (with SHA-256 verification)
 /// and the platform installer is launched.
@@ -25,40 +25,85 @@ Future<bool> checkAndPromptUpdate(
   bool usePackageInfo = true,
 }) async {
   final resolvedPlatform = platform ?? _defaultPlatform();
-  var version = currentVersion;
-  var build = currentBuildNumber;
-  if (usePackageInfo && (version == null || build == null)) {
-    try {
-      final info = await PackageInfo.fromPlatform();
-      version ??= info.version;
-      build ??= int.tryParse(info.buildNumber);
-    } catch (_) {}
-  }
+  final resolved = await _resolveCurrentVersion(
+    currentVersion: currentVersion,
+    currentBuildNumber: currentBuildNumber,
+    usePackageInfo: usePackageInfo,
+  );
 
   final update = await client.check(
     platform: resolvedPlatform,
     channel: channel,
     arch: arch,
-    currentVersion: version,
-    currentBuildNumber: build,
+    currentVersion: resolved.version,
+    currentBuildNumber: resolved.buildNumber,
   );
   if (update == null || !context.mounted) return false;
+  return promptAndInstallUpdate(context, update);
+}
 
-  final accepted = await _showUpdateDialog(context, update);
+/// Checks for an update via a "simple latest" info endpoint and, if available,
+/// shows a prompt.
+///
+/// Designed for backends like Konfograf that expose:
+/// - `GET /app/apk/latest/info` -> JSON with version/versionCode/downloadUrl/sha256/...
+/// - `GET /app/apk/latest` -> APK file
+///
+/// Comparison rule: update is available when `remote.versionCode > currentBuildNumber`.
+/// The [infoPath] download URL may be relative; it is resolved against [OtaClient.baseUrl].
+///
+/// Returns `true` if an install flow was started.
+Future<bool> checkAndPromptLatestUpdate(
+  BuildContext context, {
+  required OtaClient client,
+  String infoPath = '/app/apk/latest/info',
+  String? platform,
+  String channel = 'stable',
+  String arch = 'universal',
+  String? currentVersion,
+  int? currentBuildNumber,
+  bool usePackageInfo = true,
+  String app = '',
+  String name = '',
+}) async {
+  final resolvedPlatform = platform ?? _defaultPlatform();
+  final resolved = await _resolveCurrentVersion(
+    currentVersion: currentVersion,
+    currentBuildNumber: currentBuildNumber,
+    usePackageInfo: usePackageInfo,
+  );
+
+  final update = await client.checkLatest(
+    infoPath: infoPath,
+    currentBuildNumber: resolved.buildNumber,
+    currentVersion: resolved.version,
+    platform: resolvedPlatform,
+    channel: channel,
+    arch: arch,
+    app: app,
+    name: name,
+  );
+  if (update == null || !context.mounted) return false;
+  return promptAndInstallUpdate(context, update);
+}
+
+/// Shows the update prompt and, if accepted, downloads and installs [update].
+///
+/// Returns `true` if an install flow was started.
+Future<bool> promptAndInstallUpdate(
+  BuildContext context,
+  UpdateInfo update, {
+  UpdateDownloader? downloader,
+}) async {
+  final accepted = await showUpdatePrompt(context, update);
   if (accepted != true || !context.mounted) return false;
-
-  await _downloadAndInstall(context, update);
+  await downloadAndInstallUpdate(context, update, downloader: downloader);
   return true;
 }
 
-String _defaultPlatform() {
-  if (Platform.isAndroid) return 'android';
-  if (Platform.isWindows) return 'windows';
-  if (Platform.isLinux) return 'linux';
-  return 'android';
-}
-
-Future<bool?> _showUpdateDialog(BuildContext context, UpdateInfo update) {
+/// Shows a confirmation dialog for [update]. Returns `true` when the user
+/// accepts, `false` when declined, or `null` when dismissed.
+Future<bool?> showUpdatePrompt(BuildContext context, UpdateInfo update) {
   final notes = update.releaseNotes.trim();
   return showDialog<bool>(
     context: context,
@@ -72,7 +117,7 @@ Future<bool?> _showUpdateDialog(BuildContext context, UpdateInfo update) {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${update.name.isNotEmpty ? update.name : update.app} ${update.version} (${update.buildNumber})'),
+              Text(_displayName(update)),
               if (update.size > 0) ...[
                 const SizedBox(height: 4),
                 Text('Размер: ${_formatBytes(update.size)}',
@@ -103,7 +148,13 @@ Future<bool?> _showUpdateDialog(BuildContext context, UpdateInfo update) {
   );
 }
 
-Future<void> _downloadAndInstall(BuildContext context, UpdateInfo update) async {
+/// Downloads [update] with a progress dialog, verifies SHA-256, then launches
+/// the platform installer.
+Future<void> downloadAndInstallUpdate(
+  BuildContext context,
+  UpdateInfo update, {
+  UpdateDownloader? downloader,
+}) async {
   final progress = ValueNotifier<double?>(null);
   final status = ValueNotifier<String>('Подготовка...');
 
@@ -133,8 +184,8 @@ Future<void> _downloadAndInstall(BuildContext context, UpdateInfo update) async 
   );
 
   try {
-    final downloader = UpdateDownloader();
-    final path = await downloader.download(
+    final dl = downloader ?? UpdateDownloader();
+    final path = await dl.download(
       update,
       onProgress: (received, total) {
         if (total > 0) {
@@ -198,6 +249,43 @@ Future<void> _downloadAndInstall(BuildContext context, UpdateInfo update) async 
   if (context.mounted) {
     Navigator.of(context, rootNavigator: true).pop();
   }
+}
+
+class _ResolvedVersion {
+  const _ResolvedVersion({this.version, this.buildNumber});
+  final String? version;
+  final int? buildNumber;
+}
+
+Future<_ResolvedVersion> _resolveCurrentVersion({
+  String? currentVersion,
+  int? currentBuildNumber,
+  required bool usePackageInfo,
+}) async {
+  var version = currentVersion;
+  var build = currentBuildNumber;
+  if (usePackageInfo && (version == null || build == null)) {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      version ??= info.version;
+      build ??= int.tryParse(info.buildNumber);
+    } catch (_) {}
+  }
+  return _ResolvedVersion(version: version, buildNumber: build);
+}
+
+String _defaultPlatform() {
+  if (Platform.isAndroid) return 'android';
+  if (Platform.isWindows) return 'windows';
+  if (Platform.isLinux) return 'linux';
+  return 'android';
+}
+
+String _displayName(UpdateInfo update) {
+  final name = update.name.isNotEmpty ? update.name : update.app;
+  final version = update.version.isNotEmpty ? update.version : 'build ${update.buildNumber}';
+  if (name.isNotEmpty) return '$name $version (${update.buildNumber})';
+  return 'Версия $version (${update.buildNumber})';
 }
 
 String _formatBytes(int bytes) {
