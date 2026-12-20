@@ -1,3 +1,7 @@
+## 0.2.1
+
+- Version bump for release (simple latest Konfograf mode).
+
 ## 0.2.0
 
 - Added "simple latest" mode for backends exposing a single latest-info endpoint (e.g. Konfograf `/app/apk/latest/info`).
