@@ -183,9 +183,10 @@ Future<void> downloadAndInstallUpdate(
     ),
   );
 
+  String? downloadedPath;
   try {
     final dl = downloader ?? UpdateDownloader();
-    final path = await dl.download(
+    downloadedPath = await dl.download(
       update,
       onProgress: (received, total) {
         if (total > 0) {
@@ -199,56 +200,130 @@ Future<void> downloadAndInstallUpdate(
     );
     status.value = 'Запуск установки...';
     progress.value = null;
-    await UpdateInstaller.install(path);
+    await UpdateInstaller.install(downloadedPath);
   } on UpdateInstallPermissionException catch (e) {
     if (context.mounted) {
       Navigator.of(context, rootNavigator: true).pop();
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Нужно разрешение'),
-          content: Text(
-            '${e.message}\n\nОткройте настройки и разрешите установку приложений из этого источника, затем вернитесь и нажмите «Установить» снова.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Отмена'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                await UpdateInstaller.openInstallSettings();
-                if (ctx.mounted) Navigator.of(ctx).pop();
-              },
-              child: const Text('Открыть настройки'),
-            ),
-          ],
-        ),
-      );
+      final path = downloadedPath;
+      if (path != null) {
+        await _showInstallPermissionDialog(context, path, e.message);
+      } else {
+        await _showUpdateErrorDialog(context, '$e');
+      }
       return;
     }
   } catch (e) {
     if (context.mounted) {
       Navigator.of(context, rootNavigator: true).pop();
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Ошибка обновления'),
-          content: Text('$e'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
+      await _showUpdateErrorDialog(context, '$e');
       return;
     }
   }
   if (context.mounted) {
     Navigator.of(context, rootNavigator: true).pop();
   }
+}
+
+Future<void> _showInstallPermissionDialog(
+  BuildContext context,
+  String filePath,
+  String message,
+) async {
+  var installing = false;
+  String? errorText;
+  await showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: const Text('Нужно разрешение'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$message\n\nОткройте настройки и разрешите установку приложений из этого источника, затем вернитесь и нажмите «Установить». APK уже скачан, повторная загрузка не нужна.',
+            ),
+            if (errorText != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                errorText!,
+                style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+              ),
+            ],
+            if (installing) ...[
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: installing ? null : () => Navigator.of(ctx).pop(),
+            child: const Text('Отмена'),
+          ),
+          TextButton(
+            onPressed: installing
+                ? null
+                : () async {
+                    try {
+                      await UpdateInstaller.openInstallSettings();
+                    } catch (e) {
+                      if (!ctx.mounted) return;
+                      setState(() {
+                        errorText = '$e';
+                      });
+                    }
+                  },
+            child: const Text('Открыть настройки'),
+          ),
+          FilledButton(
+            onPressed: installing
+                ? null
+                : () async {
+                    setState(() {
+                      installing = true;
+                      errorText = null;
+                    });
+                    try {
+                      await UpdateInstaller.install(filePath);
+                      if (ctx.mounted) Navigator.of(ctx).pop();
+                    } on UpdateInstallPermissionException catch (e) {
+                      if (!ctx.mounted) return;
+                      setState(() {
+                        installing = false;
+                        errorText = e.message;
+                      });
+                    } catch (e) {
+                      if (!ctx.mounted) return;
+                      setState(() {
+                        installing = false;
+                        errorText = '$e';
+                      });
+                    }
+                  },
+            child: const Text('Установить'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<void> _showUpdateErrorDialog(BuildContext context, String message) {
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Ошибка обновления'),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('OK'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _ResolvedVersion {
