@@ -1,3 +1,8 @@
+## 0.2.3
+
+- Fixed garbled Cyrillic strings in permission/update dialogs and byte-size units.
+- Applied `dart format`.
+
 ## 0.2.2
 
 - Fixed Android update flow when "Install unknown apps" permission is missing: the downloaded APK path is kept.
