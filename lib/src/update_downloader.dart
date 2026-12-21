@@ -20,7 +20,7 @@ class UpdateDownloadException implements Exception {
 /// Downloads an update artifact and verifies its SHA-256.
 class UpdateDownloader {
   UpdateDownloader({http.Client? httpClient})
-      : _http = httpClient ?? http.Client();
+    : _http = httpClient ?? http.Client();
 
   final http.Client _http;
 
@@ -34,9 +34,7 @@ class UpdateDownloader {
     final request = http.Request('GET', uri);
     final response = await _http.send(request);
     if (response.statusCode != 200) {
-      throw UpdateDownloadException(
-        'Download failed (${response.statusCode})',
-      );
+      throw UpdateDownloadException('Download failed (${response.statusCode})');
     }
 
     final dir = await getTemporaryDirectory();

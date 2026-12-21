@@ -42,17 +42,21 @@ class OtaClient {
     int? currentBuildNumber,
   }) async {
     if (appKey == null && packageName == null) {
-      throw ArgumentError('Either appKey or packageName must be provided for check()');
+      throw ArgumentError(
+        'Either appKey or packageName must be provided for check()',
+      );
     }
-    final uri = _resolveUri('/api/v1/check').replace(queryParameters: {
-      'key': ?appKey,
-      if (appKey == null) 'package': ?packageName,
-      'platform': platform,
-      'channel': channel,
-      'arch': arch,
-      'version': ?currentVersion,
-      if (currentBuildNumber != null) 'build': '$currentBuildNumber',
-    });
+    final uri = _resolveUri('/api/v1/check').replace(
+      queryParameters: {
+        'key': ?appKey,
+        if (appKey == null) 'package': ?packageName,
+        'platform': platform,
+        'channel': channel,
+        'arch': arch,
+        'version': ?currentVersion,
+        if (currentBuildNumber != null) 'build': '$currentBuildNumber',
+      },
+    );
 
     final response = await _http.get(uri);
     if (response.statusCode != 200) {
@@ -153,7 +157,9 @@ class OtaClient {
   }
 
   Uri _resolveUri(String path) {
-    final b = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
+    final b = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
     final p = path.startsWith('/') ? path : '/$path';
     return Uri.parse('$b$p');
   }

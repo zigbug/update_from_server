@@ -111,7 +111,9 @@ Future<bool?> showUpdatePrompt(BuildContext context, UpdateInfo update) {
     builder: (ctx) => PopScope(
       canPop: !update.mandatory,
       child: AlertDialog(
-        title: Text(update.mandatory ? 'Требуется обновление' : 'Доступно обновление'),
+        title: Text(
+          update.mandatory ? 'Требуется обновление' : 'Доступно обновление',
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -120,12 +122,17 @@ Future<bool?> showUpdatePrompt(BuildContext context, UpdateInfo update) {
               Text(_displayName(update)),
               if (update.size > 0) ...[
                 const SizedBox(height: 4),
-                Text('Размер: ${_formatBytes(update.size)}',
-                    style: Theme.of(ctx).textTheme.bodySmall),
+                Text(
+                  'Размер: ${_formatBytes(update.size)}',
+                  style: Theme.of(ctx).textTheme.bodySmall,
+                ),
               ],
               if (notes.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                const Text('Что нового:', style: TextStyle(fontWeight: FontWeight.w600)),
+                const Text(
+                  'Что нового:',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(height: 4),
                 Text(notes),
               ],
@@ -358,13 +365,15 @@ String _defaultPlatform() {
 
 String _displayName(UpdateInfo update) {
   final name = update.name.isNotEmpty ? update.name : update.app;
-  final version = update.version.isNotEmpty ? update.version : 'build ${update.buildNumber}';
+  final version = update.version.isNotEmpty
+      ? update.version
+      : 'build ${update.buildNumber}';
   if (name.isNotEmpty) return '$name $version (${update.buildNumber})';
-  return 'Версия $version (${update.buildNumber})';
+  return '?????? $version (${update.buildNumber})';
 }
 
 String _formatBytes(int bytes) {
-  const units = ['Б', 'КБ', 'МБ', 'ГБ'];
+  const units = ['?', '??', '??', '??'];
   double value = bytes.toDouble();
   var unit = 0;
   while (value >= 1024 && unit < units.length - 1) {

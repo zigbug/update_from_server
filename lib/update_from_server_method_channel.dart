@@ -35,7 +35,9 @@ class MethodChannelUpdateFromServer extends UpdateFromServerPlatform {
       });
     } on PlatformException catch (e) {
       if (e.code == 'permission_required') {
-        throw UpdateInstallPermissionException(e.message ?? 'Нужно разрешение на установку');
+        throw UpdateInstallPermissionException(
+          e.message ?? 'Нужно разрешение на установку',
+        );
       }
       rethrow;
     }

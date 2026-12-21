@@ -10,7 +10,9 @@ class UpdateInstallException implements Exception {
 }
 
 class UpdateInstallPermissionException extends UpdateInstallException {
-  UpdateInstallPermissionException([super.message = 'Нужно разрешение на установку из неизвестных источников']);
+  UpdateInstallPermissionException([
+    super.message = 'Нужно разрешение на установку из неизвестных источников',
+  ]);
 }
 
 /// Triggers platform-specific installation of a downloaded update artifact.
@@ -27,9 +29,7 @@ class UpdateInstaller {
 
   static Future<bool> install(String filePath) async {
     if (!Platform.isAndroid && !Platform.isWindows && !Platform.isLinux) {
-      throw UpdateInstallException(
-        'Unsupported platform for installation',
-      );
+      throw UpdateInstallException('Unsupported platform for installation');
     }
     final file = File(filePath);
     if (!await file.exists()) {
