@@ -1,3 +1,7 @@
+## 0.2.4
+
+- Rewrote README (Russian + English) and removed project-specific addresses from examples.
+
 ## 0.2.3
 
 - Fixed garbled Cyrillic strings in permission/update dialogs and byte-size units.
