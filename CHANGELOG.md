@@ -1,3 +1,10 @@
+## 0.2.2
+
+- Fixed Android update flow when "Install unknown apps" permission is missing: the downloaded APK path is kept.
+- Permission dialog now offers **Установить** (retry install of the already downloaded APK) and **Открыть настройки**.
+- After returning from settings, the user can install the already downloaded APK without re-downloading or re-verifying SHA-256.
+- Added small install-status/error feedback in the permission dialog.
+
 ## 0.2.1
 
 - Version bump for release (simple latest Konfograf mode).
