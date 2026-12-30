@@ -6,9 +6,9 @@ import 'update_info.dart';
 
 /// Client for an OTA update server.
 ///
-/// Supports the original `updates.905911.ru` `/api/v1/check` flow and a
-/// "simple latest" flow for backends that expose a single latest-info endpoint
-/// (for example `/app/apk/latest/info`).
+/// Supports the `/api/v1/check` flow and a "simple latest" flow for backends
+/// that expose a single latest-info endpoint (for example
+/// `/app/apk/latest/info`).
 class OtaClient {
   OtaClient({
     required this.baseUrl,
@@ -17,7 +17,7 @@ class OtaClient {
     http.Client? httpClient,
   }) : _http = httpClient ?? http.Client();
 
-  /// Public origin of the server, e.g. `https://updates.905911.ru:8450`.
+  /// Public origin of the server, e.g. `https://updates.example.com:8450`.
   final String baseUrl;
 
   /// Application key registered on the server (used by `/api/v1/check` mode).

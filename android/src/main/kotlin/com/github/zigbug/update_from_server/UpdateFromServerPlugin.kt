@@ -1,4 +1,4 @@
-package ru.server905911.update_from_server
+package com.github.zigbug.update_from_server
 
 import android.content.ActivityNotFoundException
 import android.content.Context

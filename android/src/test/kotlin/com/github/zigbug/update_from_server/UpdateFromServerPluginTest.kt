@@ -1,4 +1,4 @@
-package com.example.update_from_server
+package com.github.zigbug.update_from_server
 
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel

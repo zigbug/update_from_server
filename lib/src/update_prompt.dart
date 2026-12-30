@@ -45,7 +45,7 @@ Future<bool> checkAndPromptUpdate(
 /// Checks for an update via a "simple latest" info endpoint and, if available,
 /// shows a prompt.
 ///
-/// Designed for backends like Konfograf that expose:
+/// Designed for backends that expose:
 /// - `GET /app/apk/latest/info` -> JSON with version/versionCode/downloadUrl/sha256/...
 /// - `GET /app/apk/latest` -> APK file
 ///

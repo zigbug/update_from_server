@@ -1,3 +1,9 @@
+## 0.2.5
+
+- Removed project-specific update server references from package metadata, Android plugin namespace, and documentation.
+- Rewrote README with English as the primary language and a full Russian section below.
+- Added `^0.2.5` pub.dev installation instructions.
+
 ## 0.2.4
 
 - Rewrote README (Russian + English) and removed project-specific addresses from examples.
